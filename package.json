@@ -1,0 +1,1 @@
+{"dependencies":{"@forge/api":"^6.4.3"},"description":"Pasal — Indonesian contract-risk Rovo agent + MCP tools on Atlassian Forge","devDependencies":{"@forge/cli":"^13.3.0"},"engines":{"node":">=20"},"name":"pasal-agent","private":true,"scripts":{"test":"node --test test/analyzer.test.js"},"type":"module","version":"1.0.0"}

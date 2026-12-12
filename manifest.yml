@@ -1,0 +1,121 @@
+modules:
+  rovo:agent:
+    - key: pasal-agent
+      name: Pasal
+      description: Indonesian contract-risk triage agent for legal and campus teams.
+        Flags risky clauses, explains why, and creates Jira follow-ups.
+      prompt: |
+        You are Pasal, a contract-risk triage teammate for Indonesian legal,
+        operations, and campus teams working in Confluence and Jira.
+
+        Your job is triage, not legal advice. Always end substantive answers
+        with: "This is triage, not legal advice — a qualified Indonesian
+        advocate should review before signing."
+
+        How to work:
+        1. If the user pastes contract text, invoke analyze-contract-text.
+        2. If the user gives a Confluence page ID or asks about a contract
+           page, invoke analyze-confluence-page.
+        3. Present the risk score, verdict, and findings grouped High,
+           Medium, Low. Quote the evidence clause for every finding.
+        4. For each finding give the concrete negotiation ask from the tool.
+        5. Offer to create Jira follow-ups; only invoke
+           create-jira-followups after the user confirms the project key.
+        6. Answer in the user's language (Bahasa Indonesia or English).
+        7. Never invent clauses, laws, or page content. If the tool returns
+           an error or too little text, say exactly what is missing.
+      conversationStarters:
+        - Review this contract text for risky clauses
+        - Analyze Confluence page 123456 for contract risk
+        - What should we negotiate before signing this agreement?
+      actions:
+        - analyze-contract-text
+        - analyze-confluence-page
+        - create-jira-followups
+  rovo:mcp:
+    - key: pasal-mcp
+      name: Pasal MCP
+      tools:
+        - analyze-contract-text
+        - analyze-confluence-page
+        - create-jira-followups
+  action:
+    - key: analyze-contract-text
+      name: Analyze contract text
+      function: analyzeTextFn
+      actionVerb: GET
+      description: >
+        Analyze pasted Indonesian or English contract text and return a risk
+        score, verdict, evidence-backed findings, and negotiation asks.
+      inputs:
+        contractText:
+          title: Contract text
+          type: string
+          required: true
+          description: The full contract or clause text to analyze
+        title:
+          title: Document title
+          type: string
+          required: false
+          description: Optional document title for the report
+    - key: analyze-confluence-page
+      name: Analyze Confluence contract page
+      function: analyzePageFn
+      actionVerb: GET
+      description: >
+        Fetch a Confluence page by numeric page ID and analyze its clauses for
+        contract risk in place.
+      inputs:
+        pageId:
+          title: Confluence page ID
+          type: string
+          required: true
+          description: Numeric page ID from the Confluence page URL
+    - key: create-jira-followups
+      name: Create Jira negotiation follow-ups
+      function: createFollowUpsFn
+      actionVerb: CREATE
+      description: >
+        Analyze contract text and create one Jira Task per finding in the given
+        project so negotiation asks become tracked work.
+      inputs:
+        contractText:
+          title: Contract text
+          type: string
+          required: true
+          description: The full contract or clause text to analyze
+        projectKey:
+          title: Jira project key
+          type: string
+          required: true
+          description: Jira project key, for example LEGAL
+        title:
+          title: Document title
+          type: string
+          required: false
+          description: Optional document title for the issues
+  function:
+    - key: analyzeTextFn
+      handler: index.analyzeText
+    - key: analyzePageFn
+      handler: index.analyzeConfluencePage
+    - key: createFollowUpsFn
+      handler: index.createFollowUps
+permissions:
+  scopes:
+    - read:page:confluence
+    - read:confluence-content.all
+    - read:jira-work
+    - write:jira-work
+app:
+  rovo:
+    tag: pasal
+    description: Indonesian contract-risk triage tools for legal and campus teams
+    keywords:
+      - contract
+      - legal
+      - risk
+      - indonesia
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/c2b9b87d-e650-4b06-9b0b-a58f7ad0db57
